@@ -4,590 +4,165 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b3d66">
+<meta name="theme-color" content="#14608f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛵</text></svg>">
-<title>ΟΔΥΣΣΕΙΑ — Το Ταξίδι της Ιθάκης</title>
+<title>Ο ΝΟΣΤΟΣ — Μια Οδύσσεια σε μικρογραφία</title>
 <style>
-  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#06283f;
-    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
-    touch-action:none;overscroll-behavior:none;position:fixed;width:100%;}
-  canvas{display:block;width:100vw;height:100vh;}
+  :root{ --gold:#ffd76a; --ink:#13222e; --panel:rgba(10,30,46,0.88); }
+  *{ -webkit-tap-highlight-color:transparent; box-sizing:border-box; }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#0b2f47;
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; position:fixed; width:100%; }
+  canvas#c{ display:block; width:100vw; height:100vh; }
+  .hidden{ display:none !important; }
+
+  /* ---------- overlays ---------- */
+  .overlay{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:40;
+    background:radial-gradient(120% 100% at 50% 0%, rgba(20,96,143,0.55), rgba(6,20,33,0.82)); }
+  .card{ background:var(--panel); border:2px solid rgba(255,215,106,0.55); border-radius:22px;
+    padding:26px 30px; max-width:min(92vw,520px); text-align:center; color:#eaf4fa;
+    box-shadow:0 18px 60px rgba(0,0,0,0.45); backdrop-filter:blur(6px); }
+  .card h1{ margin:0 0 4px; font-size:clamp(30px,7vw,44px); letter-spacing:4px; color:var(--gold);
+    font-family:Georgia,"Times New Roman",serif; }
+  .card .sub{ margin:0 0 14px; font-style:italic; color:#bfe0f0; font-size:clamp(13px,3vw,16px); }
+  .card .feats{ font-size:22px; letter-spacing:8px; margin-bottom:14px; }
+  .card p.blurb{ font-size:14px; line-height:1.55; color:#cfe8f5; margin:0 0 16px; }
+  .btn{ display:inline-block; border:none; cursor:pointer; border-radius:999px; padding:13px 30px;
+    font-size:17px; font-weight:700; color:#3a2a10; background:linear-gradient(180deg,#ffe9a8,#ffc85e);
+    box-shadow:0 4px 0 #b8862e, 0 8px 18px rgba(0,0,0,0.35); font-family:inherit; }
+  .btn:active{ transform:translateY(2px); box-shadow:0 2px 0 #b8862e; }
+  .btn.ghost{ background:rgba(255,255,255,0.12); color:#eaf4fa; box-shadow:none; font-weight:500; font-size:14px; padding:10px 20px; margin-top:10px; }
+  .ctrls{ margin-top:14px; font-size:12.5px; color:#9cc0d4; }
+
+  /* ---------- HUD ---------- */
+  #hud{ position:fixed; top:0; left:0; right:0; z-index:20; display:flex; align-items:flex-start;
+    justify-content:space-between; padding:calc(8px + env(safe-area-inset-top)) 10px 0; pointer-events:none; }
+  #obj{ background:var(--panel); color:var(--gold); border:1.5px solid rgba(255,215,106,0.4);
+    border-radius:14px; padding:9px 13px; font-size:13px; font-weight:600; max-width:62vw; line-height:1.35; }
+  #hudRight{ display:flex; gap:8px; align-items:center; pointer-events:auto; }
+  #inv{ display:flex; gap:6px; }
+  .pill{ background:var(--panel); border:1.5px solid rgba(255,255,255,0.25); color:#fff;
+    border-radius:999px; padding:7px 11px; font-size:13px; }
+  .iconBtn{ width:42px; height:42px; border-radius:50%; border:1.5px solid rgba(255,255,255,0.3);
+    background:var(--panel); color:#fff; font-size:18px; cursor:pointer; }
+
+  /* ---------- prompt & interact ---------- */
+  #prompt{ position:fixed; bottom:calc(96px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    background:var(--panel); color:#eaf4fa; border-radius:999px; padding:9px 18px; font-size:14px;
+    opacity:0; transition:opacity .15s; z-index:20; pointer-events:none; border:1.5px solid rgba(255,255,255,0.2); }
+  #prompt.on{ opacity:1; }
+  #actBtn{ position:fixed; right:calc(18px + env(safe-area-inset-right)); bottom:calc(24px + env(safe-area-inset-bottom));
+    min-width:88px; height:64px; padding:0 18px; border-radius:22px; border:2px solid rgba(255,215,106,0.7);
+    background:linear-gradient(180deg,rgba(255,233,168,0.95),rgba(255,200,94,0.95)); color:#3a2a10;
+    font-size:15px; font-weight:700; font-family:inherit; z-index:21; opacity:0; transform:scale(.8);
+    transition:opacity .15s, transform .15s; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.4); }
+  #actBtn.on{ opacity:1; transform:scale(1); }
+
+  /* ---------- joystick ---------- */
+  #joy{ position:fixed; width:128px; height:128px; border-radius:50%; z-index:21; pointer-events:none;
+    background:rgba(255,255,255,0.08); border:2px solid rgba(255,255,255,0.25); opacity:0; transition:opacity .15s; }
+  #joy.on{ opacity:1; }
+  #knob{ position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%;
+    background:rgba(255,255,255,0.35); border:2px solid rgba(255,255,255,0.5); }
+
+  /* ---------- toast & bubble ---------- */
+  #toast{ position:fixed; bottom:calc(158px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(8px);
+    background:rgba(8,24,38,0.92); color:#ffe9a8; border-radius:14px; padding:11px 18px; font-size:14.5px;
+    max-width:86vw; text-align:center; z-index:25; opacity:0; transition:all .25s; pointer-events:none;
+    border:1.5px solid rgba(255,215,106,0.35); line-height:1.4; }
+  #toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #bubble{ position:fixed; z-index:24; transform:translate(-50%,-100%); background:#fff; color:#13222e;
+    border-radius:14px; padding:8px 13px; font-size:14px; font-weight:700; opacity:0; transition:opacity .15s;
+    pointer-events:none; white-space:nowrap; box-shadow:0 4px 14px rgba(0,0,0,0.3); }
+  #bubble.on{ opacity:1; }
+  #bubble::after{ content:''; position:absolute; left:50%; bottom:-7px; margin-left:-7px;
+    border:7px solid transparent; border-top-color:#fff; border-bottom:0; }
+
+  /* ---------- dialogue ---------- */
+  #dlg{ position:fixed; left:50%; transform:translateX(-50%) translateY(12px); bottom:calc(20px + env(safe-area-inset-bottom));
+    width:min(92vw,600px); background:var(--panel); border:2px solid rgba(255,215,106,0.5); border-radius:18px;
+    padding:16px 18px 12px; z-index:30; opacity:0; transition:all .2s; cursor:pointer; }
+  #dlg.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+  #dlgName{ display:inline-block; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:800;
+    color:#13222e; margin-bottom:8px; }
+  #dlgText{ margin:0; font-size:16px; line-height:1.55; color:#eaf4fa; min-height:50px; }
+  #dlgHint{ text-align:right; font-size:11.5px; color:#8fb8cc; margin-top:6px; }
+
+  /* ---------- fade ---------- */
+  #fade{ position:fixed; inset:0; background:#000; opacity:0; transition:opacity .45s; z-index:35; pointer-events:none; }
+  #fade.on{ opacity:1; }
 </style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js" } }
+</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<script>
-'use strict';
-/* ============================================================
-   ΟΔΥΣΣΕΙΑ — physics sailing game
-   Πλέε τον Οδυσσέα πίσω στην Ιθάκη. Απόφυγε Σκύλλα, Χάρυβδη,
-   Σειρήνες και βράχους. Μάζεψε την εύνοια της Αθηνάς.
-   ============================================================ */
-const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
-if(!ctx.roundRect) ctx.roundRect = function(x,y,w,h){ this.rect(x,y,w,h); return this; };
-let W=0, H=0, DPR=1, u=1; // u = scale unit (H/540)
 
-function resize(){
-  DPR = Math.min(2, window.devicePixelRatio||1);
-  W = window.innerWidth; H = window.innerHeight;
-  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
-  ctx.setTransform(DPR,0,0,DPR,0,0);
-  u = Math.max(0.55, H/540);
-}
-window.addEventListener('resize', resize); resize();
+<div id="hud">
+  <div id="obj">◈ …</div>
+  <div id="hudRight">
+    <div id="inv"></div>
+    <button id="helpBtn" class="iconBtn" aria-label="βοήθεια">?</button>
+    <button id="muteBtn" class="iconBtn" aria-label="ήχος">🔊</button>
+  </div>
+</div>
 
-/* ---------------- audio ---------------- */
-let AC=null;
-function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return null;} }
-  if(AC && AC.state==='suspended') AC.resume(); return AC; }
-function blip(f0,f1,dur,type,vol){ const ac=audio(); if(!ac)return;
-  const o=ac.createOscillator(), g=ac.createGain(); o.type=type||'sine';
-  o.frequency.setValueAtTime(f0,ac.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(1,f1),ac.currentTime+dur);
-  g.gain.setValueAtTime(vol||0.12,ac.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+dur);
-  o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime+dur+0.02); }
-function noiseBurst(dur,freq,vol){ const ac=audio(); if(!ac)return;
-  const n=ac.createBufferSource(), b=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate), d=b.getChannelData(0);
-  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
-  n.buffer=b; const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=freq;
-  const g=ac.createGain(); g.gain.value=vol; n.connect(f).connect(g).connect(ac.destination); n.start(); }
-let sirenNodes=null, whirlGain=null;
-function sirenStart(){ const ac=audio(); if(!ac||sirenNodes)return;
-  const o1=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain();
-  o1.type='sine';o2.type='sine'; o1.frequency.value=620; o2.frequency.value=622.5;
-  const lfo=ac.createOscillator(),lg=ac.createGain(); lfo.frequency.value=0.4; lg.gain.value=90;
-  lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency);
-  g.gain.value=0.0; g.gain.linearRampToValueAtTime(0.045,ac.currentTime+1.2);
-  o1.connect(g);o2.connect(g);g.connect(ac.destination); o1.start();o2.start();lfo.start();
-  sirenNodes={o1,o2,lfo,g}; }
-function sirenStop(){ if(!sirenNodes||!AC)return; const s=sirenNodes; sirenNodes=null;
-  try{ s.g.gain.linearRampToValueAtTime(0.0001,AC.currentTime+0.6);
-    setTimeout(()=>{try{s.o1.stop();s.o2.stop();s.lfo.stop();}catch(e){}},700);}catch(e){} }
-function whirlStart(){ const ac=audio(); if(!ac||whirlGain)return;
-  const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
-  o.type='sawtooth'; o.frequency.value=46; lfo.frequency.value=2.2; lg.gain.value=0.03;
-  lfo.connect(lg); lg.connect(g.gain); g.gain.value=0.0;
-  const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=160;
-  o.connect(f).connect(g).connect(ac.destination); o.start(); lfo.start();
-  whirlGain={o,g,lfo}; }
-function whirlLevel(v){ if(!AC)return; if(v>0&&!whirlGain)whirlStart();
-  if(whirlGain){ try{ whirlGain.g.gain.setTargetAtTime(v*0.11,AC.currentTime,0.15);
-    if(v<=0){ const w=whirlGain; whirlGain=null; setTimeout(()=>{try{w.o.stop();w.lfo.stop();}catch(e){}},400);} }catch(e){} } }
+<div id="prompt"></div>
+<button id="actBtn">…</button>
+<div id="joy"><div id="knob"></div></div>
+<div id="toast"></div>
+<div id="bubble"></div>
 
-/* ---------------- wave physics ---------------- */
-function waveY(wx,t){
-  return H*0.66 + u*( 16*Math.sin(wx*0.011 + t*1.25)
-                   +  8*Math.sin(wx*0.023 - t*1.90 + 1.7)
-                   +  4*Math.sin(wx*0.047 + t*2.60 + 4.2) );
-}
-function waveSlope(wx,t){ return (waveY(wx+20*u,t)-waveY(wx-20*u,t))/(40*u); }
+<div id="dlg">
+  <span id="dlgName">…</span>
+  <p id="dlgText"></p>
+  <div id="dlgHint">πάτα για συνέχεια ▸</div>
+</div>
 
-/* ---------------- state ---------------- */
-let state='menu';            // menu | play | over
-let t=0, lastT=0, paused=false;
-const cam={x:0,v:60};
-const ship={y:0,vy:0,pitch:0,hull:100,inv:0,sink:0};
-let obstacles=[], particles=[], banners=[], ftexts=[];
-let nextSpawn=0, shake=0, best=0, oarT=0, hintT=0, overT=0;
-try{ best = parseInt(localStorage.getItem('odysseia_best')||'0',10)||0; }catch(e){}
-const stadia = ()=> Math.max(0, Math.floor(cam.x/20));
+<div id="fade"></div>
 
-function reset(){
-  cam.x=0; cam.v=60; ship.y=waveY(0.3*innerWidth,0); ship.vy=0; ship.pitch=0;
-  ship.hull=100; ship.inv=0; ship.sink=0;
-  obstacles=[]; particles=[]; banners=[]; ftexts=[];
-  nextSpawn = 700*u; shake=0; hintT=6; overT=0;
-}
+<div id="title" class="overlay">
+  <div class="card">
+    <h1>Ο ΝΟΣΤΟΣ</h1>
+    <p class="sub">Μια Οδύσσεια σε μικρογραφία</p>
+    <div class="feats">🐑 ⛵ 👁 🍷 🎶 🐍 🌀 🐢</div>
+    <p class="blurb">Βοήθησε τον Οδυσσέα να γυρίσει στην Ιθάκη: βρες τα πρόβατα του Ευμαίου,
+      κέρδισε μια βάρκα, νάνισε τον Κύκλωπα, ξεγέλασε τις Σειρήνες και πέρασε τη Σκύλλα —
+      η Πηνελόπη σε περιμένει.</p>
+    <button id="startBtn" class="btn">Ξεκίνα το ταξίδι ⛵</button><br>
+    <button id="newBtn" class="btn ghost hidden">Νέο ταξίδι (σβήσιμο αποθηκευμένου)</button>
+    <div class="ctrls">📱 αριστερό joystick + κουμπί επαφής · 💻 WASD/βέλη + E · M σίγαση</div>
+  </div>
+</div>
 
-/* ---------------- input ---------------- */
-const keys={l:0,r:0};
-const touches={l:0,r:0};
-function pointSide(x){ return x < W*0.5 ? 'l':'r'; }
-const activePtrs=new Map();
-cv.addEventListener('pointerdown', e=>{ e.preventDefault(); audio();
-  if(state!=='play'){ if(state==='menu'||(state==='over'&&overT>1.0)){ reset(); state='play'; } return; }
-  if(paused){ paused=false; return; }
-  activePtrs.set(e.pointerId, pointSide(e.clientX)); recalcTouch();
-},{passive:false});
-function ptrEnd(e){ activePtrs.delete(e.pointerId); recalcTouch(); }
-cv.addEventListener('pointerup',ptrEnd); cv.addEventListener('pointercancel',ptrEnd);
-cv.addEventListener('pointermove',e=>{ if(activePtrs.has(e.pointerId)){ activePtrs.set(e.pointerId,pointSide(e.clientX)); recalcTouch(); } });
-function recalcTouch(){ touches.l=touches.r=0; activePtrs.forEach(s=>touches[s]++); }
-window.addEventListener('keydown', e=>{
-  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.l=1;
-  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.r=1;
-  if((e.key===' '||e.key==='Enter')){ audio(); if(state==='menu'||(state==='over'&&overT>1.0)){ reset(); state='play'; } if(paused)paused=false; }
-});
-window.addEventListener('keyup', e=>{
-  if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.l=0;
-  if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.r=0;
-});
-document.addEventListener('visibilitychange',()=>{ if(document.hidden && state==='play') paused=true; });
+<div id="help" class="overlay hidden">
+  <div class="card">
+    <h1 style="font-size:26px">Οδηγίες</h1>
+    <p class="blurb" style="text-align:left">
+      🚶 <b>Κίνηση:</b> αριστερό joystick (κινητό) ή WASD/βέλη<br>
+      🖐 <b>Επαφή:</b> το χρυσό κουμπί ή πλήκτρο E<br>
+      🔍 <b>Zoom:</b> τσίμπημα δύο δακτύλων ή ροδέλα<br>
+      ⛵ <b>Βάρκα:</b> επιβίβαση από τον προβλήτα, απόβαση κοντά σε ακτή<br><br>
+      ◈ Ο στόχος σου φαίνεται πάνω αριστερά.<br>
+      👁 Ο Κύκλωπας βλέπει μόνο μέσα στον κώνο του.<br>
+      🐍 Η Σκύλλα χτυπά με ρυθμό — μέτρησέ τον.
+    </p>
+    <button id="helpClose" class="btn">Κλείσιμο</button><br>
+    <button id="resetBtn" class="btn ghost">Επαναφορά παιχνιδιού</button>
+    <div class="ctrls">φτιάχτηκε με three.js · procedural low-poly κόσμος</div>
+  </div>
+</div>
 
-const rowL=()=>keys.l+touches.l>0, rowR=()=>keys.r+touches.r>0;
+<div id="finale" class="overlay hidden">
+  <div class="card">
+    <h1 style="font-size:30px">Ο ΝΟΣΤΟΣ<br>ΟΛΟΚΛΗΡΩΘΗΚΕ</h1>
+    <p class="sub">«Καλώς όρισες σπίτι, Οδυσσέα.»</p>
+    <p class="blurb" id="finStats"></p>
+    <button id="finBtn" class="btn">Συνέχισε να εξερευνάς 🌊</button>
+  </div>
+</div>
 
-/* ---------------- spawning ---------------- */
-const NAMES={
-  charybdis:{main:'ΧΑΡΥΒΔΗ', sub:'η δίνη που καταπίνει τα πάντα'},
-  scylla:{main:'ΣΚΥΛΛΑ', sub:'έξι κεφαλές, έξι δόλια'},
-  sirens:{main:'ΣΕΙΡΗΝΕΣ', sub:'μην ακούς το τραγούδι τους'}
-};
-function spawn(){
-  const d=stadia();
-  const gap = Math.max(300, 540 - d*0.06) * u * (0.85+Math.random()*0.5);
-  nextSpawn = cam.x + W + gap;
-  const wx = cam.x + W + 120*u + Math.random()*160*u;
-  const r = Math.random();
-  let type;
-  if(r<0.33) type='rock';
-  else if(r<0.55) type='charybdis';
-  else if(r<0.75) type='scylla';
-  else if(r<0.90) type='sirens';
-  else type='nectar';
-  const ob={type, wx, seen:false, phase:Math.random()*10, seed:Math.random()*1000};
-  if(type==='rock') ob.r=(24+Math.random()*20)*u;
-  obstacles.push(ob);
-  if(type==='sirens'){ // rocks lurk near the sirens
-    const n=1+(Math.random()<0.5?1:0);
-    for(let i=0;i<n;i++) obstacles.push({type:'rock', wx:wx+(Math.random()*260-130)*u, r:(22+Math.random()*16)*u, seen:true, phase:Math.random()*10, seed:Math.random()*1000});
-  }
-  if(type==='nectar' && Math.random()<0.5) obstacles.push({type:'rock', wx:wx+(120+Math.random()*120)*u, r:24*u, seen:true, phase:0, seed:Math.random()*1000});
-}
-
-/* ---------------- damage / fx ---------------- */
-function damage(n, kx){
-  if(ship.inv>0) return;
-  ship.hull -= n; ship.inv=1.35; shake=Math.max(shake, 14*u);
-  ship.vy -= 130*u; cam.v *= 0.45;
-  noiseBurst(0.35, 300, 0.5); blip(90,40,0.3,'square',0.25);
-  if(navigator.vibrate) navigator.vibrate(80);
-  for(let i=0;i<16;i++) particles.push({x:W*0.30+(Math.random()*40-20)*u, y:ship.y, vx:(Math.random()*260-130)*u, vy:(-Math.random()*260)*u, life:0.7+Math.random()*0.4, col:'#dff2ff', r:(2+Math.random()*3)*u});
-  if(ship.hull<=0){ ship.hull=0; state='over'; overT=0; sirenStop(); whirlLevel(0);
-    blip(200,40,1.2,'sawtooth',0.2); noiseBurst(0.9,200,0.4);
-    const s=stadia(); if(s>best){ best=s; try{localStorage.setItem('odysseia_best',String(best));}catch(e){} }
-  }
-}
-
-/* ---------------- update ---------------- */
-function update(dt){
-  t += dt;
-  if(state==='menu'){ cam.x += 26*u*dt; // attract mode drift
-    ship.y += (waveY(cam.x+W*0.30,t)-6*u - ship.y)*Math.min(1,6*dt);
-    ship.pitch += (Math.atan(waveSlope(cam.x+W*0.30,t))*0.9 - ship.pitch)*Math.min(1,6*dt);
-    return;
-  }
-  if(state==='over'){
-    overT += dt;
-    if(overT<1.6){ ship.y += 60*u*overT*dt; ship.pitch += 0.35*dt; }
-    return;
-  }
-  if(paused) return;
-
-  const sx = W*0.30, shipWx = cam.x + sx;
-  const d = stadia();
-  const vBase = (60 + Math.min(115, d*0.14)) * u;
-
-  // siren influence
-  let sirenF=0, whirlF=0;
-  for(const ob of obstacles){
-    if(ob.type==='sirens'){ const dd=Math.abs(ob.wx-shipWx), R=430*u;
-      if(dd<R) sirenF=Math.max(sirenF,1-dd/R); }
-    if(ob.type==='charybdis'){ const dd=Math.abs(ob.wx-shipWx), R=260*u;
-      if(dd<R) whirlF=Math.max(whirlF,1-dd/R); }
-  }
-  if(sirenF>0) sirenStart(); else sirenStop();
-  whirlLevel(whirlF);
-
-  // rowing (sirens halve the crew's strength)
-  const rowPow = 1 - 0.5*sirenF;
-  if(rowR()){ cam.v += 260*u*rowPow*dt; oarT += dt*6; }
-  else if(rowL()){ cam.v -= 300*u*rowPow*dt; oarT += dt*4; }
-  else oarT += dt*1.2;
-  cam.v += (vBase - cam.v)*0.35*dt;
-  cam.v = Math.max(4*u, Math.min(520*u, cam.v));
-
-  // monster forces
-  for(const ob of obstacles){
-    const dx = ob.wx - shipWx, dd = Math.abs(dx);
-    if(ob.type==='charybdis' && dd<260*u){
-      const f=1-dd/(260*u);
-      cam.v += Math.sign(dx)*f*340*u*dt;   // δίνη: σε τραβάει προς τα μέσα
-      ship.vy += f*38*u*dt;
-      if(dd<70*u){ ship.hull -= 20*dt; shake=Math.max(shake,8*u);
-        if(Math.random()<dt*8) particles.push({x:sx+(Math.random()*60-30)*u,y:ship.y+6*u,vx:(Math.random()*80-40)*u,vy:-Math.random()*120*u,life:0.6,col:'#9fd8f0',r:2*u});
-        if(ship.hull<=0){ ship.hull=0; state='over'; overT=0; sirenStop(); whirlLevel(0);
-          const s=stadia(); if(s>best){best=s; try{localStorage.setItem('odysseia_best',String(best));}catch(e){}} }
-      }
-    }
-    if(ob.type==='sirens' && dd<430*u){
-      const f=1-dd/(430*u);
-      cam.v += Math.sign(dx)*f*150*u*dt;   // το τραγούδι σε παρασύρει
-      if(Math.random()<dt*3) particles.push({x:(ob.wx-cam.x)+(Math.random()*40-20)*u, y:waveY(ob.wx,t)-70*u, vx:(Math.random()*30-15)*u, vy:-30*u, life:1.4, col:'#ffe9a8', r:3*u, note:true});
-    }
-    if(ob.type==='scylla'){
-      const cyc=(t+ob.phase)%3.4;
-      if(cyc<0.75 && shipWx>ob.wx-185*u && shipWx<ob.wx-5*u) damage(20,0);
-    }
-    if(ob.type==='rock'){
-      if(Math.abs(dx)<ob.r*0.85+18*u) damage(12,0);
-    }
-    if(ob.type==='nectar'){
-      if(Math.abs(dx)<30*u){ ob.dead=true; ship.hull=Math.min(100,ship.hull+15);
-        blip(660,990,0.18,'sine',0.15); blip(880,1320,0.25,'sine',0.12);
-        ftexts.push({x:sx,y:ship.y-60*u,txt:'+15 Εύνοια της Αθηνάς',age:0,col:'#ffd76a'});
-      }
-    }
-    // banner on first sight
-    if(!ob.seen && NAMES[ob.type] && (ob.wx-cam.x)<W-60*u){
-      ob.seen=true; banners.push({main:NAMES[ob.type].main, sub:NAMES[ob.type].sub, age:0});
-      blip(180,120,0.35,'triangle',0.14);
-    }
-  }
-
-  // hull regen? none — Athena only
-  cam.x += cam.v*dt;
-  if(cam.x+W > nextSpawn) spawn();
-  obstacles = obstacles.filter(o=>!o.dead && o.wx > cam.x-420*u);
-
-  // ship buoyancy (spring-damper on wave surface) + pitch
-  const surf = waveY(shipWx,t);
-  const target = surf - 6*u;
-  ship.vy += ((target-ship.y)*22 - ship.vy*7)*dt;
-  ship.y += ship.vy*dt;
-  const tp = Math.atan(waveSlope(shipWx,t))*0.92;
-  ship.pitch += (tp-ship.pitch)*Math.min(1,8*dt);
-  if(ship.inv>0) ship.inv-=dt;
-  if(shake>0) shake=Math.max(0,shake-40*u*dt);
-  if(hintT>0) hintT-=dt;
-
-  // bow spray
-  if(cam.v>170*u && Math.random()<dt*22)
-    particles.push({x:sx+52*u, y:waveY(shipWx+52*u,t)-4*u, vx:-cam.v*0.25+(Math.random()*40-20)*u, vy:-Math.random()*140*u, life:0.5+Math.random()*0.3, col:'#eaf7ff', r:(1.5+Math.random()*2)*u});
-
-  for(const p of particles){ p.life-=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*u*dt; }
-  particles = particles.filter(p=>p.life>0);
-  for(const b of banners) b.age+=dt;
-  banners = banners.filter(b=>b.age<3);
-  for(const f of ftexts){ f.age+=dt; f.y-=30*u*dt; }
-  ftexts = ftexts.filter(f=>f.age<1.6);
-}
-
-/* ---------------- drawing ---------------- */
-function drawSky(){
-  const g=ctx.createLinearGradient(0,0,0,H*0.7);
-  g.addColorStop(0,'#8ec9e8'); g.addColorStop(0.55,'#cfeaf6'); g.addColorStop(1,'#f6e7c8');
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  // sun
-  const sx=W*0.76, sy=H*0.18;
-  const rg=ctx.createRadialGradient(sx,sy,4,sx,sy,120*u);
-  rg.addColorStop(0,'rgba(255,236,180,0.95)'); rg.addColorStop(0.25,'rgba(255,214,130,0.55)'); rg.addColorStop(1,'rgba(255,214,130,0)');
-  ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(sx,sy,120*u,0,7); ctx.fill();
-  ctx.fillStyle='#ffe9b0'; ctx.beginPath(); ctx.arc(sx,sy,26*u,0,7); ctx.fill();
-  // clouds
-  ctx.fillStyle='rgba(255,255,255,0.55)';
-  for(let i=0;i<3;i++){
-    const cx=((i*430 + t*6 - cam.x*0.05)%(W+300))-150, cy=H*(0.10+0.07*i);
-    ctx.beginPath(); ctx.ellipse(cx,cy,60*u,13*u,0,0,7); ctx.ellipse(cx+38*u,cy+4*u,42*u,10*u,0,0,7); ctx.ellipse(cx-40*u,cy+5*u,36*u,9*u,0,0,7); ctx.fill();
-  }
-}
-function drawIslands(par,color,amp,base){
-  ctx.fillStyle=color;
-  ctx.beginPath(); ctx.moveTo(0,H*0.66+2);
-  for(let x=0;x<=W;x+=14){
-    const wx=x+cam.x*par;
-    const y=H*base - amp*u*(0.6+0.4*Math.sin(wx*0.004+par*9)) * (0.5+0.5*Math.sin(wx*0.0013+par*20));
-    ctx.lineTo(x,y);
-  }
-  ctx.lineTo(W,H*0.66+2); ctx.closePath(); ctx.fill();
-}
-function drawWater(){
-  const g=ctx.createLinearGradient(0,H*0.6,0,H);
-  g.addColorStop(0,'#1a7aa8'); g.addColorStop(0.35,'#0f5a86'); g.addColorStop(1,'#082f4d');
-  ctx.beginPath(); ctx.moveTo(0,H);
-  for(let x=0;x<=W;x+=7) ctx.lineTo(x,waveY(cam.x+x,t));
-  ctx.lineTo(W,H); ctx.closePath(); ctx.fillStyle=g; ctx.fill();
-  // sun glitter
-  ctx.fillStyle='rgba(255,230,160,0.10)';
-  for(let x=W*0.62;x<W*0.92;x+=10){ const y=waveY(cam.x+x,t); ctx.fillRect(x,y+6*u,4,(H-y)*0.5); }
-  // wave highlight + crest foam
-  ctx.strokeStyle='rgba(255,255,255,0.28)'; ctx.lineWidth=2; ctx.beginPath();
-  for(let x=0;x<=W;x+=7){ const y=waveY(cam.x+x,t); x===0?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,0.5)';
-  let prevS=0;
-  for(let x=0;x<=W;x+=16){
-    const s=waveSlope(cam.x+x,t);
-    if(prevS>0 && s<=0){ const y=waveY(cam.x+x,t); ctx.beginPath(); ctx.ellipse(x,y+2,7*u,2.4*u,0,0,7); ctx.fill(); }
-    prevS=s;
-  }
-}
-function drawShip(px,py,pitch,alpha){
-  ctx.save(); ctx.translate(px,py); ctx.rotate(pitch); ctx.scale(u,u); ctx.globalAlpha=alpha;
-  // wake
-  ctx.globalAlpha=alpha*0.35; ctx.fillStyle='#dff2ff';
-  ctx.beginPath(); ctx.ellipse(-64,14,34+Math.min(40,cam.v/u*0.08),5,0,0,7); ctx.fill();
-  ctx.globalAlpha=alpha;
-  // hull
-  ctx.fillStyle='#3a2417';
-  ctx.beginPath();
-  ctx.moveTo(-58,-10);
-  ctx.quadraticCurveTo(-66,-22,-72,-26);      // stern curve up
-  ctx.quadraticCurveTo(-60,-8,-44,8);
-  ctx.quadraticCurveTo(0,20,40,10);
-  ctx.quadraticCurveTo(58,4,66,-4);           // bow
-  ctx.lineTo(74,-2); ctx.lineTo(64,4);        // ram beak
-  ctx.quadraticCurveTo(30,16,-20,14);
-  ctx.quadraticCurveTo(-48,10,-58,-10);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#c9a24a'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(-56,-9); ctx.quadraticCurveTo(0,8,62,-4); ctx.stroke();
-  // apotropaic eye on bow
-  ctx.fillStyle='#f5f0e0'; ctx.beginPath(); ctx.ellipse(48,-2,6,4.4,0,0,7); ctx.fill();
-  ctx.fillStyle='#1c4f8a'; ctx.beginPath(); ctx.arc(48,-2,2.4,0,7); ctx.fill();
-  // oars (near side)
-  ctx.strokeStyle='#5a3a22'; ctx.lineWidth=2.4;
-  for(let i=0;i<5;i++){
-    const ox=-36+i*17, ph=oarT+i*0.9;
-    const ang=0.55+Math.sin(ph)*0.35;
-    ctx.beginPath(); ctx.moveTo(ox,2);
-    ctx.lineTo(ox-Math.sin(ang)*30, 2+Math.cos(ang)*30); ctx.stroke();
-  }
-  // mast + sail
-  ctx.strokeStyle='#2c1a0e'; ctx.lineWidth=3.4;
-  ctx.beginPath(); ctx.moveTo(-2,-4); ctx.lineTo(-2,-72); ctx.stroke();
-  ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(-34,-64); ctx.lineTo(32,-64); ctx.stroke();
-  const billow=6+Math.sin(t*2.2)*2.5+Math.min(10,cam.v/u*0.02);
-  ctx.fillStyle='#f3e2b8';
-  ctx.beginPath(); ctx.moveTo(-32,-63);
-  ctx.quadraticCurveTo(0,-63+billow, 30,-63);
-  ctx.lineTo(26,-30); ctx.quadraticCurveTo(0,-30+billow*1.6,-28,-30);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#b3563a'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(-30,-46); ctx.quadraticCurveTo(0,-46+billow*1.2,28,-46); ctx.stroke();
-  // flag
-  ctx.fillStyle='#b3402e';
-  ctx.beginPath(); ctx.moveTo(-2,-72);
-  ctx.quadraticCurveTo(10+Math.sin(t*7)*3,-70, 20,-67+Math.sin(t*9)*2);
-  ctx.lineTo(-2,-64); ctx.closePath(); ctx.fill();
-  // little helmsman (Οδυσσέας)
-  ctx.fillStyle='#2c1a0e'; ctx.beginPath(); ctx.arc(-46,-16,4.6,0,7); ctx.fill();
-  ctx.fillRect(-49,-14,7,9);
-  ctx.restore();
-}
-function drawRock(ob){
-  const x=ob.wx-cam.x, y=waveY(ob.wx,t), r=ob.r;
-  ctx.fillStyle='#233240';
-  ctx.beginPath(); ctx.moveTo(x-r,y+8*u);
-  const n=6;
-  for(let i=0;i<=n;i++){ const a=Math.PI*(1-i/n);
-    const rr=r*(0.75+0.35*Math.sin(ob.seed+i*2.3));
-    ctx.lineTo(x+Math.cos(a)*rr, y-Math.abs(Math.sin(a))*rr*1.15+4*u);
-  }
-  ctx.lineTo(x+r,y+8*u); ctx.closePath(); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,0.35)';
-  ctx.beginPath(); ctx.ellipse(x,y+4*u,r*0.9,3*u,0,0,7); ctx.fill();
-}
-function drawCharybdis(ob){
-  const x=ob.wx-cam.x, y=waveY(ob.wx,t);
-  ctx.save(); ctx.translate(x,y);
-  for(let i=4;i>=0;i--){
-    const rr=(34+i*38)*u, rot=t*(2.6-i*0.35)+i;
-    ctx.strokeStyle=`rgba(${180-i*18},${225-i*14},255,${0.55-i*0.08})`;
-    ctx.lineWidth=(7-i)*u;
-    ctx.beginPath(); ctx.arc(0,0,rr,rot,rot+4.4); ctx.stroke();
-  }
-  const rg=ctx.createRadialGradient(0,0,2,0,0,44*u);
-  rg.addColorStop(0,'rgba(3,14,24,0.95)'); rg.addColorStop(1,'rgba(3,14,24,0)');
-  ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(0,0,44*u,0,7); ctx.fill();
-  ctx.restore();
-}
-function drawScylla(ob){
-  const x=ob.wx-cam.x, y=waveY(ob.wx,t);
-  const cyc=(t+ob.phase)%3.4;
-  const lunge=cyc<0.75, tele=cyc>2.7;
-  // cliff
-  ctx.fillStyle='#2a3542';
-  ctx.beginPath(); ctx.moveTo(x-10*u,y+10*u);
-  ctx.lineTo(x+30*u,y-190*u); ctx.lineTo(x+90*u,y-205*u); ctx.lineTo(x+130*u,y+10*u);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle='#22303c';
-  ctx.beginPath(); ctx.moveTo(x+30*u,y-190*u); ctx.lineTo(x+90*u,y-205*u); ctx.lineTo(x+110*u,y-100*u); ctx.lineTo(x+55*u,y-90*u); ctx.closePath(); ctx.fill();
-  // necks + heads
-  for(let i=0;i<3;i++){
-    const bx=x+(44+i*22)*u, by=y-(185-i*8)*u;
-    let hx=bx-30*u, hy=by-46*u;
-    if(tele){ hx=bx-16*u; hy=by-58*u; }
-    if(lunge){ hx=bx-150*u; hy=y-26*u; }
-    ctx.strokeStyle='#3d5a3a'; ctx.lineWidth=7*u;
-    ctx.beginPath(); ctx.moveTo(bx,by);
-    ctx.quadraticCurveTo(bx-24*u, by-30*u, hx, hy); ctx.stroke();
-    ctx.fillStyle='#4c7048';
-    ctx.save(); ctx.translate(hx,hy); ctx.rotate(lunge?0.5:0.15);
-    ctx.beginPath(); ctx.ellipse(0,0,11*u,7*u,0,0,7); ctx.fill();
-    ctx.fillStyle='#c03b2e'; // jaws
-    ctx.beginPath(); ctx.moveTo(-9*u,2*u); ctx.lineTo(-20*u,6*u); ctx.lineTo(-8*u,-2*u); ctx.closePath(); ctx.fill();
-    ctx.fillStyle='#ffe28a'; ctx.beginPath(); ctx.arc(-3*u,-3*u,1.8*u,0,7); ctx.fill();
-    ctx.restore();
-  }
-  if(tele){ // warning ripple
-    ctx.fillStyle='rgba(255,120,90,0.30)';
-    ctx.beginPath(); ctx.ellipse(x-120*u,y+2*u,80*u,7*u,0,0,7); ctx.fill();
-  }
-}
-function drawSirens(ob){
-  const x=ob.wx-cam.x, y=waveY(ob.wx,t);
-  ctx.fillStyle='#6b5a44'; // islet
-  ctx.beginPath(); ctx.moveTo(x-70*u,y+8*u);
-  ctx.quadraticCurveTo(x-30*u,y-46*u,x+10*u,y-40*u);
-  ctx.quadraticCurveTo(x+55*u,y-30*u,x+70*u,y+8*u); ctx.closePath(); ctx.fill();
-  // sirens (bird-women silhouettes)
-  for(let i=0;i<3;i++){
-    const sx=x+(-30+i*28)*u, sy=y-(36-i*4)*u, bob=Math.sin(t*3+i*2)*3*u;
-    ctx.fillStyle='#5a3d5c';
-    ctx.beginPath(); ctx.arc(sx,sy-10*u+bob,4.4*u,0,7); ctx.fill();       // head
-    ctx.beginPath(); ctx.ellipse(sx,sy+2*u+bob,6*u,9*u,0,0,7); ctx.fill(); // body
-    ctx.beginPath(); ctx.moveTo(sx,sy+bob); ctx.quadraticCurveTo(sx-12*u,sy-8*u+bob,sx-16*u,sy+4*u+bob); // wing
-    ctx.quadraticCurveTo(sx-8*u,sy+6*u+bob,sx,sy+4*u+bob); ctx.fill();
-  }
-}
-function drawNectar(ob){
-  const x=ob.wx-cam.x, y=waveY(ob.wx,t)-8*u+Math.sin(t*3+ob.phase)*3*u;
-  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.sin(t*2+ob.phase)*0.2); ctx.scale(u,u);
-  const rg=ctx.createRadialGradient(0,0,2,0,0,30);
-  rg.addColorStop(0,'rgba(255,215,106,0.5)'); rg.addColorStop(1,'rgba(255,215,106,0)');
-  ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(0,0,30,0,7); ctx.fill();
-  ctx.fillStyle='#d9a13b'; // amphora
-  ctx.beginPath(); ctx.moveTo(-3,-16); ctx.lineTo(3,-16); ctx.lineTo(5,-10);
-  ctx.quadraticCurveTo(12,-4,9,8); ctx.quadraticCurveTo(6,16,0,17);
-  ctx.quadraticCurveTo(-6,16,-9,8); ctx.quadraticCurveTo(-12,-4,-5,-10);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle='#8a5f1d'; ctx.lineWidth=2;
-  ctx.beginPath(); ctx.moveTo(-5,-12); ctx.quadraticCurveTo(-13,-10,-11,-2); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(5,-12); ctx.quadraticCurveTo(13,-10,11,-2); ctx.stroke();
-  ctx.restore();
-}
-function text(str,x,y,size,col,align,weight){
-  ctx.fillStyle=col; ctx.textAlign=align||'center'; ctx.textBaseline='middle';
-  ctx.font=(weight||'bold')+' '+size+'px Georgia, "Times New Roman", serif';
-  ctx.fillText(str,x,y);
-}
-function drawHUD(){
-  ctx.fillStyle='rgba(4,26,42,0.55)'; ctx.fillRect(0,0,W,46);
-  ctx.fillStyle='rgba(201,162,74,0.8)'; ctx.fillRect(0,46,W,2);
-  text('ΣΤΑΔΙΑ '+stadia(), 14, 24, 17, '#ffd76a','left');
-  // hull bar
-  const bw=Math.min(150,W*0.22), bx=W-bw-14, by=15;
-  text('ΣΚΑΦΟΣ', bx-10, 24, 14, '#cfe8f5','right');
-  ctx.fillStyle='rgba(255,255,255,0.18)'; ctx.fillRect(bx,by,bw,17);
-  const pct=ship.hull/100;
-  ctx.fillStyle = pct>0.5?'#5fbf6a':(pct>0.25?'#e0a93f':'#d84f3a');
-  ctx.fillRect(bx,by,bw*pct,17);
-  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=1; ctx.strokeRect(bx,by,bw,17);
-  text(Math.ceil(ship.hull)+'%', bx+bw/2, 24, 12, '#fff');
-  if(best>0) text('ΡΕΚΟΡ '+best, W/2, 24, 13, 'rgba(255,235,180,0.75)','center');
-}
-function drawBanners(){
-  let i=0;
-  for(const b of banners){
-    const a=b.age<0.3?b.age/0.3 : (b.age>2.3?Math.max(0,(3-b.age)/0.7):1);
-    ctx.globalAlpha=a;
-    ctx.fillStyle='rgba(30,8,8,0.6)';
-    ctx.fillRect(0, 74+i*64, W, 54);
-    text(b.main, W/2, 92+i*64, 24, '#ff9d7a');
-    text(b.sub, W/2, 116+i*64, 14, '#ffd9c4','center','italic');
-    ctx.globalAlpha=1; i++;
-  }
-}
-function panel(lines, titleSize){
-  ctx.fillStyle='rgba(4,22,36,0.72)'; ctx.fillRect(0,0,W,H);
-  const pw=Math.min(W*0.9,560), ph=Math.min(H*0.78, 46+lines.length*34), px=(W-pw)/2, py=(H-ph)/2;
-  ctx.fillStyle='rgba(8,40,63,0.92)';
-  ctx.strokeStyle='#c9a24a'; ctx.lineWidth=3;
-  ctx.beginPath(); ctx.roundRect(px,py,pw,ph,14); ctx.fill(); ctx.stroke();
-  let y=py+42;
-  for(const ln of lines){
-    if(ln.gap){ y+=ln.gap; continue; }
-    text(ln.s, W/2, y, ln.size||16, ln.col||'#e8f2f8', 'center', ln.w||'bold');
-    y += ln.size? ln.size+14 : 30;
-  }
-}
-function draw(){
-  ctx.save();
-  if(shake>0) ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
-  drawSky();
-  drawIslands(0.12,'rgba(90,130,160,0.45)',60,0.60);
-  drawIslands(0.28,'rgba(60,100,135,0.55)',90,0.64);
-  drawWater();
-  // obstacles behind/around ship
-  for(const ob of obstacles){
-    if(ob.type==='rock') drawRock(ob);
-    else if(ob.type==='charybdis') drawCharybdis(ob);
-    else if(ob.type==='scylla') drawScylla(ob);
-    else if(ob.type==='sirens') drawSirens(ob);
-    else if(ob.type==='nectar') drawNectar(ob);
-  }
-  const blink = ship.inv>0 ? (0.55+0.35*Math.sin(t*24)) : 1;
-  drawShip(W*0.30, ship.y, ship.pitch, state==='over'?Math.max(0,1-overT*0.6):blink);
-  for(const p of particles){
-    ctx.globalAlpha=Math.min(1,p.life*2);
-    if(p.note){ text('♪',p.x,p.y,16*u,p.col); }
-    else { ctx.fillStyle=p.col; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill(); }
-  }
-  ctx.globalAlpha=1;
-  for(const f of ftexts){ ctx.globalAlpha=Math.max(0,1-f.age/1.6); text(f.txt,f.x,f.y,15,f.col); }
-  ctx.globalAlpha=1;
-  ctx.restore();
-
-  if(state==='play'){ drawHUD(); drawBanners();
-    if(hintT>0){ ctx.globalAlpha=Math.min(1,hintT);
-      text('Κράτα ΔΕΞΙΑ για κουπιά προς Ιθάκη  ·  ΑΡΙΣΤΕΡΑ για φρένο', W/2, H-40, 15, 'rgba(255,255,255,0.85)');
-      ctx.globalAlpha=1; }
-    if(paused){ ctx.fillStyle='rgba(4,22,36,0.6)'; ctx.fillRect(0,0,W,H);
-      text('ΠΑΥΣΗ', W/2, H/2-14, 30, '#ffd76a'); text('άγγιξε για συνέχεια', W/2, H/2+22, 16, '#cfe8f5','center','italic'); }
-  }
-  else if(state==='menu'){
-    const pulse=0.6+0.4*Math.sin(t*3);
-    const lines=[
-      {s:'Ο Δ Υ Σ Σ Ε Ι Α', size:Math.min(52,W*0.09), col:'#ffd76a'},
-      {s:'Το ταξίδι της επιστροφής στην Ιθάκη', size:16, col:'#cfe8f5', w:'italic'},
-      {gap:8},
-      {s:'Ο Ποσειδώνας λυσσαίνει. Σκύλλα, Χάρυβδη,', size:15, col:'#e8f2f8', w:'normal'},
-      {s:'Σειρήνες και βράχοι στέκονται στον δρόμο σου.', size:15, col:'#e8f2f8', w:'normal'},
-      {gap:8},
-      {s:'⟵  Κράτα ΑΡΙΣΤΕΡΑ : φρένο / όπισθεν', size:15, col:'#bfe0f0'},
-      {s:'Κράτα ΔΕΞΙΑ : κουπιά μπροστά  ⟶', size:15, col:'#bfe0f0'},
-      {s:'(ή τα βελάκια του πληκτρολογίου)', size:13, col:'#8fb8cc', w:'italic'},
-      {gap:10},
-      {s:'— ΑΓΓΙΞΕ ΓΙΑ ΑΠΟΠΛΟΙΑ —', size:19, col:`rgba(255,215,106,${pulse})`},
-    ];
-    if(best>0) lines.push({s:'Ρεκόρ: '+best+' στάδια', size:14, col:'#ffd76a'});
-    panel(lines);
-  }
-  else if(state==='over' && overT>1.2){
-    const pulse=0.6+0.4*Math.sin(t*3);
-    const quotes=['Ο Ποσειδώνας εκδικήθηκε.','ἡ δ᾽ Ἰθάκη σε περιμένει ἀκόμη.','Λίγα στάδια ἀκόμη, Ὀδυσσεῦ...'];
-    const q=quotes[Math.floor(t)%quotes.length];
-    const lines=[
-      {s:'ΤΟ ΣΚΑΦΟΣ ΒΥΘΙΣΤΗΚΕ', size:Math.min(38,W*0.07), col:'#ff8d6a'},
-      {s:q, size:15, col:'#cfe8f5', w:'italic'},
-      {gap:6},
-      {s:'Στάδια: '+stadia(), size:20, col:'#ffd76a'},
-      {s:'Ρεκόρ: '+best, size:16, col:'#e8f2f8'},
-      {gap:10},
-      {s:'— ΑΓΓΙΞΕ ΓΙΑ ΝΕΟ ΤΑΞΙΔΙ —', size:18, col:`rgba(255,215,106,${pulse})`},
-    ];
-    panel(lines);
-  }
-}
-
-/* ---------------- main loop ---------------- */
-function frame(ts){
-  const now=ts/1000;
-  let dt=Math.min(0.033, now-(lastT||now)); lastT=now;
-  if(!document.hidden){ update(dt); draw(); }
-  requestAnimationFrame(frame);
-}
-reset(); state='menu';
-requestAnimationFrame(frame);
-</script>
+<script type="module" src="./game.js"></script>
 </body>
 </html>
