@@ -107,12 +107,15 @@ const Au = {
 /* ============================== input ============================== */
 const keys={}; let joy={on:false,id:-1,ox:0,oy:0,x:0,y:0};
 let pinchD=0;
-addEventListener('keydown',e=>{ keys[e.key.toLowerCase()]=1;
+addEventListener('keydown',e=>{
+  if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()]=1;
   if(e.key==='e'||e.key==='E'||e.key==='Enter'||e.key===' '){ if(dlgOpen){ advDlg(); } else if(promptIt) doInteract(); }
   if(e.key==='m'||e.key==='M') toggleMute();
   if(e.key==='Escape'){ $('help').classList.add('hidden'); }
 });
 addEventListener('keyup',e=>{ keys[e.key.toLowerCase()]=0; });
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
 const joyEl=$('joy'), knobEl=$('knob');
 canvas.addEventListener('pointerdown',e=>{
   if(state!=='play') return;
@@ -211,7 +214,7 @@ for(let ii=0;ii<ISLANDS.length;ii++){
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i)+I.x, z=pos.getZ(i)+I.z;
     let h=Math.max(heightAt(x,z),-2.6);
-    pos.setY(i,h-I.z*0); // local y
+    pos.setY(i,h);
     const e=0.9, sx=(heightAt(x+e,z)-heightAt(x-e,z))/(2*e), sz=(heightAt(x,z+e)-heightAt(x,z-e))/(2*e);
     const sl=Math.hypot(sx,sz); const c=terrainColor(h,sl,x,z); col.push(c.r,c.g,c.b);
   }
@@ -495,7 +498,7 @@ for(const [ii,side] of [[3,1],[4,-1]]){
     const jaw=new THREE.Mesh(CONE(0.3,0.7,6),M(0xc03b2e)); jaw.rotation.x=Math.PI/2.2; jaw.position.set(0,-0.1,0.55); head.add(jaw);
     const e1=new THREE.Mesh(SPH(0.09,0),new THREE.MeshBasicMaterial({color:0xffe28a})); e1.position.set(-0.2,0.2,0.38); head.add(e1);
     const e2=e1.clone(); e2.position.x=0.2; head.add(e2);
-    pivot.add(head); pivot.rotation.x=0.9; pivot.lookAt(V3(71,1,127).sub(pivot.position).add(pivot.position)); // aim at lane
+    pivot.add(head); pivot.rotation.x=0.9; pivot.lookAt(V3(71,1,127)); // aim at the lane
     pivot.userData={head,baseRotX:pivot.rotation.x,off:k*1.13+(ii*2.3)};
     pivot.traverse(o=>{o.castShadow=true;}); scene.add(pivot);
     scylla.heads.push({pivot,off:k*1.13+ii*2.7,lunging:false});
@@ -637,9 +640,6 @@ function doInteract(){ if(!promptIt)return; const f=promptIt.act; setPrompt(null
 function dist2(x,z,x2,z2){ return Math.hypot(x-x2,z-z2); }
 function nearestThing(list, getXZ, maxD){ let best=null,bd=maxD;
   for(const it of list){ const [x,z]=getXZ(it); const d=dist2(player.x,player.z,x,z); if(d<bd){bd=d;best=it;} } return best; }
-
-const talkCooldowns={};
-function canTalk(id,cd=1){ const t=performance.now()/1000; if((talkCooldowns[id]||0)>t-cd) return false; talkCooldowns[id]=t; return true; }
 
 function buildPrompt(){
   if(cutscene||dlgOpen||state!=='play') return setPrompt(null);
@@ -816,15 +816,15 @@ function updateCamera(dt){
 
 /* ============================== day cycle ============================== */
 let tod=0.34; const DAY_LEN=300;
-const KEYS=[ // tod, top, mid, bot(fog), sunCol, sunInt, hemiInt, night
-  [0.00,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0],
-  [0.23,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0],
-  [0.28,0x2e4a7a,0xc98d5e,0xf0b47a,0xffb36b,0.75,0.4,0.1],
-  [0.50,0x2f6fb2,0x7fb8dd,0xcfe3ec,0xfff3d6,1.2,0.8,0.0],
-  [0.74,0x2f6fb2,0x7fb8dd,0xcfe3ec,0xfff3d6,1.0,0.7,0.0],
-  [0.80,0x3a3f7d,0xd77a5e,0xf2a56b,0xff9d5c,0.6,0.38,0.25],
-  [0.88,0x101c3a,0x27355c,0x3a4a6e,0x8a7a9c,0.15,0.2,0.85],
-  [1.00,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0],
+const KEYS=[ // tod, top, mid, bot(fog), sunCol, sunInt, hemiInt, night, waterDeep, waterShal
+  [0.00,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0,0x06182e,0x0e2a44],
+  [0.23,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0,0x06182e,0x0e2a44],
+  [0.28,0x2e4a7a,0xc98d5e,0xf0b47a,0xffb36b,0.75,0.4,0.1,0x9a6a63,0xd9a06a],
+  [0.50,0x2f6fb2,0x7fb8dd,0xcfe3ec,0xfff3d6,1.2,0.8,0.0,0x14608f,0x4fb3c9],
+  [0.74,0x2f6fb2,0x7fb8dd,0xcfe3ec,0xfff3d6,1.0,0.7,0.0,0x14608f,0x4fb3c9],
+  [0.80,0x3a3f7d,0xd77a5e,0xf2a56b,0xff9d5c,0.6,0.38,0.25,0x8f5f6e,0xe08a5e],
+  [0.88,0x101c3a,0x27355c,0x3a4a6e,0x8a7a9c,0.15,0.2,0.85,0x101f3a,0x27355c],
+  [1.00,0x060d1f,0x101c33,0x1b2a44,0x223355,0.05,0.14,1.0,0x06182e,0x0e2a44],
 ];
 const _c1=new THREE.Color(),_c2=new THREE.Color();
 function keyLerp(idx,tod,out){ let a=KEYS[0],b=KEYS[KEYS.length-1];
@@ -838,6 +838,8 @@ function applyDay(dt){
   skyMat.uniforms.uMid.value.copy(lerpC(a[2],b[2]));
   skyMat.uniforms.uBot.value.copy(lerpC(a[3],b[3]));
   skyMat.uniforms.uSunCol.value.copy(lerpC(a[4],b[4]));
+  waterMat.uniforms.uDeep.value.copy(lerpC(a[8],b[8]));   // η θάλασσα «φοράει» την ώρα της μέρας —
+  waterMat.uniforms.uShal.value.copy(lerpC(a[9],b[9]));   // η steep κάμερα δεν δείχνει ορίζοντα
   const fogC=lerpC(a[3],b[3]).clone(); scene.fog.color.copy(fogC); renderer.setClearColor(fogC);
   const night=lerp(a[7],b[7],k);
   const az=(tod-0.25)*Math.PI*2, el=Math.sin(az);
@@ -876,6 +878,7 @@ function update(dt){
     updateChary(dt); updateTurtle(dt); updateDolphins(dt);
     buildPrompt(); checkSheepDelivery();
   }
+  updateCamera(dt);
   // particles & sprites
   splashP.update(dt,9); sparkleP.update(dt,-0.5);
   for(const n of noteSprites){ n.ph+=dt; const y=2.2+Math.sin(n.ph*1.4)*0.4+n.ph%3*0.9;
@@ -951,14 +954,14 @@ function updateBoat(dt){
 
   /* ---- hazards ---- */
   // Χάρυβδη pull
-  const dc=dist2(boat.x,boat.z,chary.x,chary.z);
+  const dc=Math.max(dist2(boat.x,boat.z,chary.x,chary.z),0.001);
   if(dc<26){ const f=1-dc/26; const px=(chary.x-boat.x)/dc, pz=(chary.z-boat.z)/dc;
     boat.x+=px*f*7*dt; boat.z+=pz*f*7*dt;
     if(dc<6.5&&catchCd<=0){ catchCd=3; const ea=rand(Math.PI*2);
       boat.x=chary.x+Math.cos(ea)*24; boat.z=chary.z+Math.sin(ea)*24; boat.v=8; boat.heading=ea;
       burstSplash(chary.x,1,chary.z,22,1.6); shakeT=0.8; toast('Η Χάρυβδη σε ξέφτυσε! 🌀'); } }
   // Σειρήνες pull (or wave hello)
-  const I2=ISLANDS[2], ds=dist2(boat.x,boat.z,I2.x,I2.z);
+  const I2=ISLANDS[2], ds=Math.max(dist2(boat.x,boat.z,I2.x,I2.z),0.001);
   const inSiren=ds<I2.r+42;
   if(inSiren&&!flags.hasWax){ const f=1-ds/(I2.r+42);
     boat.x+=(I2.x-boat.x)/ds*f*5.5*dt; boat.z+=(I2.z-boat.z)/ds*f*5.5*dt; }
@@ -1122,6 +1125,7 @@ $('resetBtn').addEventListener('click',()=>{ clearSave(); location.reload(); });
 
 function start(){
   Au.init(); if(Au.ctx&&Au.ctx.state==='suspended')Au.ctx.resume();
+  if(flags.cycSleep) Au.snore(true);
   $('title').classList.add('hidden'); state='play';
   toast(isTouch?'Αριστερό joystick για βήμα — κουμπί για επαφή':'WASD/βέλη για βήμα — E για επαφή',5);
   updateObjective(); updateInv();
@@ -1170,4 +1174,5 @@ window.__nostos={ THREE,scene,camera,renderer,player,boat,cyclops,sheepList,sail
   heightAt,islandAt,waveY,groundAt,PEN_C,WINE,CAMP,GROTTO,STRAIT,
   state:()=>state, start, petSheep:(i)=>petSheep(sheepList[i]), talkTo, takeWine, giveWine, freeSailor:(i)=>freeSailor(sailors[i]),
   boardBoat,disembark,greetTurtle,caught, update:(n=1,dt=1/60)=>{for(let i=0;i<n;i++)update(dt);},
-  setTod:v=>{tod=v}, tod:()=>tod, penned:()=>sheepList.filter(s=>s.penned).length };
+  setTod:v=>{tod=v}, tod:()=>tod, penned:()=>sheepList.filter(s=>s.penned).length,
+  input:()=>({joy:{...joy},keys}), camH:()=>camH };

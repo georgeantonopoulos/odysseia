@@ -13,7 +13,7 @@
   html,body{ margin:0; height:100%; overflow:hidden; background:#0b2f47;
     font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
     -webkit-user-select:none; user-select:none; touch-action:none; overscroll-behavior:none; position:fixed; width:100%; }
-  canvas#c{ display:block; width:100vw; height:100vh; }
+  canvas#c{ display:block; width:100vw; height:100vh; touch-action:none; }
   .hidden{ display:none !important; }
 
   /* ---------- overlays ---------- */
@@ -55,8 +55,8 @@
     min-width:88px; height:64px; padding:0 18px; border-radius:22px; border:2px solid rgba(255,215,106,0.7);
     background:linear-gradient(180deg,rgba(255,233,168,0.95),rgba(255,200,94,0.95)); color:#3a2a10;
     font-size:15px; font-weight:700; font-family:inherit; z-index:21; opacity:0; transform:scale(.8);
-    transition:opacity .15s, transform .15s; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.4); }
-  #actBtn.on{ opacity:1; transform:scale(1); }
+    transition:opacity .15s, transform .15s; cursor:pointer; box-shadow:0 6px 16px rgba(0,0,0,0.4); pointer-events:none; }
+  #actBtn.on{ opacity:1; transform:scale(1); pointer-events:auto; }
 
   /* ---------- joystick ---------- */
   #joy{ position:fixed; width:128px; height:128px; border-radius:50%; z-index:21; pointer-events:none;
@@ -81,8 +81,8 @@
   /* ---------- dialogue ---------- */
   #dlg{ position:fixed; left:50%; transform:translateX(-50%) translateY(12px); bottom:calc(20px + env(safe-area-inset-bottom));
     width:min(92vw,600px); background:var(--panel); border:2px solid rgba(255,215,106,0.5); border-radius:18px;
-    padding:16px 18px 12px; z-index:30; opacity:0; transition:all .2s; cursor:pointer; }
-  #dlg.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+    padding:16px 18px 12px; z-index:30; opacity:0; transition:all .2s; cursor:pointer; pointer-events:none; }
+  #dlg.on{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
   #dlgName{ display:inline-block; border-radius:999px; padding:4px 14px; font-size:13px; font-weight:800;
     color:#13222e; margin-bottom:8px; }
   #dlgText{ margin:0; font-size:16px; line-height:1.55; color:#eaf4fa; min-height:50px; }
