@@ -19,7 +19,11 @@ locals, earn a boat, outsmart the monsters of the myth.
 ## Features
 
 - Tilted top-down 3D camera, fully procedural low-poly world (no external assets)
-- Day/night cycle (dawn → noon → dusk → stars + lantern + campfire)
+- Real collision: trees, rocks, buildings, fences (with a proper pen gate), NPCs
+- Water with true depth tint, see-through sandy shallows and animated shore foam
+  (the terrain function is mirrored into the shader)
+- Day/night cycle (dawn → noon → dusk → stars + lantern + flickering campfire),
+  sunset-tinted clouds, fireflies at night, butterflies by day
 - Dialogue system with typewriter text, speech bubbles, quest tracker, inventory, toasts
 - Stealth-lite Cyclops AI with a *visible* vision cone — fair, cozy, no deaths
 - Sailing with wave-matched buoyancy, hazards, dolphins, wake spray
