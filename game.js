@@ -136,7 +136,9 @@ addEventListener('touchend',()=>{ pinchD=0; },{passive:true});
 function moveInput(){ let x=0,y=0;
   if(keys['w']||keys['arrowup'])y-=1; if(keys['s']||keys['arrowdown'])y+=1;
   if(keys['a']||keys['arrowleft'])x-=1; if(keys['d']||keys['arrowright'])x+=1;
-  x+=joy.x; y+=joy.y; const l=Math.hypot(x,y); if(l>1){x/=l;y/=l;} return {x,y};
+  x+=joy.x; y+=joy.y; let l=Math.hypot(x,y);
+  if(l<0.16){ x=0;y=0;l=0; }                    // deadzone: kills touch-joystick jitter
+  else if(l>1){x/=l;y/=l;} return {x,y};
 }
 
 /* ============================== sky, sun, clouds ============================== */
@@ -467,7 +469,7 @@ const npcs={};
 function addNPC(id,x,z,human,face=0){ const g=makeHuman(human); g.position.set(x,groundAt(x,z),z); g.rotation.y=face;
   g.traverse(o=>{o.castShadow=true;}); scene.add(g); npcs[id]={g,x,z,bob:rand(9)}; return npcs[id]; }
 addNPC('eumaeus',-13,33.5,{tunic:0xa37650,skin:0xd9a97e,hair:0x6e5f4d,beard:0x8a8274,staff:true},0.6);
-addNPC('athena',-6,42.5,{tunic:0xf3ead6,skin:0xf0c9a0,hair:0xd9a13b,dress:true,gold:true},2.6);
+addNPC('athena',-6,47,{tunic:0xf3ead6,skin:0xf0c9a0,hair:0xd9a13b,dress:true,gold:true},2.6);
 addNPC('penelope',10,32.5,{tunic:0x7fb3c9,skin:0xf0c9a0,hair:0x3a2a1a,dress:true},-2.4);
 // owl on Athena's shoulder
 { const owl=new THREE.Group();
@@ -889,7 +891,8 @@ function freeSailor(s){ s.freed=true; Au.chime(); burstSparkle(s.g.position.x,s.
 }
 
 /* boat board/disembark */
-function boardBoat(){ boat.onBoat=true; burstSplash(boat.x,0.4,boat.z,8,0.8); toast('Πλέεις! Δεξιό joystick/βέλη για πηδάλιο.'); }
+function boardBoat(){ boat.onBoat=true; burstSplash(boat.x,0.4,boat.z,8,0.8);
+  toast(isTouch?'Πλέεις! Το joystick είναι το πηδάλιο — μπρος/πίσω & στροφή.':'Πλέεις! WASD/βέλη είναι το πηδάλιο.',4); }
 function disembark(){
   // find landing point toward island center
   let best=null,bd=1e9;
@@ -1071,8 +1074,9 @@ function updatePlayer(dt){
 function updateBoat(dt){
   const inp=moveInput();
   const fwd=-inp.y, turn=-inp.x;
-  boat.v=damp(boat.v,fwd*11,1.2,dt);
-  boat.heading+=turn*dt*1.5*(0.35+Math.abs(boat.v)/11)*(boat.v<0?-1:1);
+  boat.v=damp(boat.v,fwd*11,1.7,dt);
+  // rudder always answers — no more "can't turn until moving", no flip when reversing
+  boat.heading+=turn*dt*(1.5+0.9*clamp(Math.abs(boat.v)/11,0,1));
   let nx=boat.x+Math.sin(boat.heading)*boat.v*dt, nz=boat.z+Math.cos(boat.heading)*boat.v*dt;
   // world bounds + dock + grounding
   if(Math.hypot(nx,nz)>420){ nx=boat.x;nz=boat.z; }
